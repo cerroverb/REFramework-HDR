@@ -1199,6 +1199,18 @@ void IntegrityCheckBypass::restore_unencrypted_paks() {
         }
     }
 
+    // MHWILDS Ascendance OBT (1.110.2.0). The code after the hash check no longer starts with the [reg+0xC0] load,
+    // so none of the patterns above match. The verification block still ends with
+    // "vptest ymm0, ymm0; jne <reject>", so use the instruction after that jne.
+    if (!s_sha3_code_end) {
+        const auto hash_compare = utility::scan(*sha3_code_start, 0x400, "C4 E2 7D 17 C0 0F 85 ? ? ? ?");
+
+        if (hash_compare) {
+            s_sha3_code_end = *hash_compare + 11;
+            spdlog::info("[IntegrityCheckBypass]: Found sha3_rsa_code_end via vptest/jne fallback");
+        }
+    }
+
     if (!s_sha3_code_end) {
         spdlog::error("[IntegrityCheckBypass]: Could not find sha3_rsa_code_end, cannot restore unencrypted paks!");
         return;
